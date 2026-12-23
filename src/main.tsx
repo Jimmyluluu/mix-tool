@@ -5,6 +5,7 @@ import "./index.css";
 import Home from "./pages/Home";
 import FoodPicker from "./pages/FoodPicker";
 import WheelPicker from "./pages/WheelPicker";
+import Lottery from "./pages/Lottery";
 
 function App() {
   // 初始化時從 localStorage 讀取，如果沒有則使用系統設定
@@ -50,6 +51,7 @@ function App() {
         />
         <Route path="/food-picker" element={<FoodPicker />} />
         <Route path="/wheel-picker" element={<WheelPicker />} />
+        <Route path="/lottery" element={<Lottery />} />
       </Routes>
     </BrowserRouter>
   );

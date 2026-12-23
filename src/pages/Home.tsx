@@ -1,4 +1,5 @@
 import { useNavigate } from 'react-router-dom'
+import { Tickets, Utensils, Disc3, Sun, Moon } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
 
@@ -12,18 +13,25 @@ function Home({ isDark, setIsDark }: HomeProps) {
 
   const tools = [
     {
+      id: 'lottery',
+      title: '抽獎器',
+      description: '匯入活動 CSV、自訂獎項及現場加碼',
+      path: '/lottery',
+      icon: Tickets,
+    },
+    {
       id: 'food-picker',
       title: '吃飯選擇器',
       description: '不知道吃什麼？讓我幫你決定！',
       path: '/food-picker',
-      emoji: '',
+      icon: Utensils,
     },
     {
       id: 'wheel-picker',
       title: '抽人輪盤',
       description: '隨機抽選幸運兒的輪盤工具',
       path: '/wheel-picker',
-      emoji: '',
+      icon: Disc3,
     },
   ]
 
@@ -37,7 +45,7 @@ function Home({ isDark, setIsDark }: HomeProps) {
             <p className="text-muted-foreground">實用的日常小工具集合</p>
           </div>
           <Button onClick={() => setIsDark(!isDark)} variant="outline">
-            {isDark ? '🌞 淺色模式' : '🌙 深色模式'}
+            {isDark ? <Sun /> : <Moon />}{isDark ? '淺色模式' : '深色模式'}
           </Button>
         </div>
 
@@ -50,7 +58,7 @@ function Home({ isDark, setIsDark }: HomeProps) {
               onClick={() => navigate(tool.path)}
             >
               <CardHeader>
-                <div className="text-6xl mb-4">{tool.emoji}</div>
+                <tool.icon className="size-9 mb-4" />
                 <CardTitle className="text-2xl">{tool.title}</CardTitle>
                 <CardDescription className="text-base">
                   {tool.description}
