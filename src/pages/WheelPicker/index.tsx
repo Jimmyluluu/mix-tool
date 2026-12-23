@@ -20,26 +20,17 @@ interface HistoryRecord {
 
 function WheelPicker() {
   const navigate = useNavigate()
-  const [participants, setParticipants] = useState<string[]>([])
+  const [participants, setParticipants] = useState<string[]>(() =>
+    JSON.parse(localStorage.getItem('wheelParticipants') || '[]')
+  )
   const [newName, setNewName] = useState('')
   const [isSpinning, setIsSpinning] = useState(false)
   const [selectedWinner, setSelectedWinner] = useState<string | null>(null)
   const [rotation, setRotation] = useState(0)
-  const [history, setHistory] = useState<HistoryRecord[]>([])
+  const [history, setHistory] = useState<HistoryRecord[]>(() =>
+    JSON.parse(localStorage.getItem('wheelHistory') || '[]')
+  )
   const wheelRef = useRef<HTMLDivElement>(null)
-
-  // 從 localStorage 載入資料
-  useEffect(() => {
-    const savedParticipants = localStorage.getItem('wheelParticipants')
-    const savedHistory = localStorage.getItem('wheelHistory')
-    
-    if (savedParticipants) {
-      setParticipants(JSON.parse(savedParticipants))
-    }
-    if (savedHistory) {
-      setHistory(JSON.parse(savedHistory))
-    }
-  }, [])
 
   // 儲存參與者到 localStorage
   useEffect(() => {
