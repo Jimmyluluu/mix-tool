@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import test from 'node:test'
-import { parseRoster, current, draw, warning, pool, remaining, wins } from '../src/pages/Lottery/lottery.ts'
+import { formatPrize, prizeTotal, parseRoster, current, draw, warning, pool, remaining, wins } from '../src/pages/Lottery/lottery.ts'
 import { parseSettings, settingsCsv } from '../src/pages/Lottery/csv.ts'
 
 function event() {
@@ -169,4 +169,16 @@ test('三段格式防公式注入，拒絕危險組名、錯組、非法停抽�
   assert.throws(() => parseSettings(csv.replace('"兼職","第一輪"', '"其他","第一輪"')), /組別/)
   assert.throws(() => parseSettings(csv.replace('"甲",""', '"甲","停"')), /停抽/)
   assert.throws(() => parseSettings(csv.replace('3000', '0')), /正整數/)
+})
+
+test('獎品可匯入、匯出及抽出，與獎金分開累計', () => {
+  const game = event()
+  game.prizes[0].amount = '藍牙耳機, 白色'
+  let copy = parseSettings(settingsCsv(game))
+  assert.equal(formatPrize(current(copy).amount), '藍牙耳機, 白色')
+  assert.equal(formatPrize(current(copy).amount, 3), '藍牙耳機, 白色 × 3')
+  copy = draw(copy, current(copy), true)
+  assert.equal(prizeTotal(copy), '獎品 3 份')
+  copy = draw(copy, current(copy), false)
+  assert.equal(prizeTotal(copy), 'NT$ 4,000 ＋ 獎品 3 份')
 })

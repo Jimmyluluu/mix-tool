@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { Plus, Trash2, Download, ArrowUp, RotateCcw } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
-import { money, parseRoster, pool, warning, wins, type Game, type Prize } from './lottery'
+import { formatPrize, parseAmount, parseRoster, pool, warning, wins, type Game, type Prize } from './lottery'
 import { downloadCsv, encodeCsv } from './csv'
 
 type Props = { game: Game; save: (game: Game) => void }
@@ -45,8 +45,15 @@ export function Settings({ game, save }: Props) {
         if (!prizes.length) return setError('請保留至少一個獎項。')
         if (prizes.some((p) => p.groups.some((g) => !groups.includes(g))))
           return setError('有獎項找不到對應組別，請重新指定。')
+        const normalized: Prize[] = []
+        for (const p of prizes) {
+          const amount = parseAmount(p.amount)
+          if (amount === null) return setError('請填寫獎品名稱或最多 8 位數的正整數金額。')
+          normalized.push({ ...p, amount })
+        }
         save({
           ...draft,
+          prizes: normalized,
           absent: absent.filter((n) => Object.values(roster).flat().includes(n)),
         })
       }}
@@ -121,12 +128,12 @@ export function Settings({ game, save }: Props) {
           ))}
         </details>
       )}
-      <p>依下方順序抽出 · 組別 / 每人金額 / 名額</p>
+      <p>依下方順序抽出 · 組別 / 每人獎品或金額 / 名額</p>
       {prizes.map((p, index) => {
         const locked = game.history.some((w) => w.prize === p.id)
         return (
           <div
-            className="grid grid-cols-[1.2fr_1.2fr_1fr_auto] items-center gap-1 border-t pt-2"
+            className="grid grid-cols-[1.2fr_2fr_0.8fr_auto] items-center gap-1 border-t pt-2"
             key={p.id}
           >
             {!p.bonus && (
@@ -180,14 +187,12 @@ export function Settings({ game, save }: Props) {
               </select>
             )}
             <Input
-              aria-label="金額"
+              aria-label="獎品或金額"
               required
-              type="number"
-              min="1"
-              max="99999999"
+              placeholder="電鍋或 3000"
               disabled={locked}
               value={p.amount || ''}
-              onChange={(e) => update(p, { amount: +e.target.value })}
+              onChange={(e) => update(p, { amount: e.target.value })}
             />
             <Input
               aria-label="名額"
@@ -258,6 +263,7 @@ export function Bonus({ game, save }: Props) {
     allowRegular: true,
     allowBonus: false,
   }))
+  const amount = parseAmount(p.amount)
   const eligible = pool(game, p).length
   const issue = !p.groups.length
     ? '請選擇至少一個組別。'
@@ -269,8 +275,8 @@ export function Bonus({ game, save }: Props) {
       className="grid gap-4"
       onSubmit={(e) => {
         e.preventDefault()
-        if (!issue && p.bonus?.trim())
-          save({ ...game, prizes: [...game.prizes, { ...p, bonus: p.bonus.trim() }] })
+        if (!issue && amount !== null && p.bonus?.trim())
+          save({ ...game, prizes: [...game.prizes, { ...p, amount, bonus: p.bonus.trim() }] })
       }}
     >
       <label>
@@ -284,14 +290,12 @@ export function Bonus({ game, save }: Props) {
       </label>
       <div className="grid grid-cols-2 gap-3">
         <label>
-          每人金額（元）
+          每人獎品或金額
           <Input
             required
-            type="number"
-            min="1"
-            max="99999999"
+            placeholder="電鍋或 3000"
             value={p.amount || ''}
-            onChange={(e) => set({ ...p, amount: +e.target.value })}
+            onChange={(e) => set({ ...p, amount: e.target.value })}
           />
         </label>
         <label>
@@ -340,14 +344,16 @@ export function Bonus({ game, save }: Props) {
         aria-live="polite"
       >
         <span>目前可抽 {eligible} 人</span>
-        <span>本次加碼 {money(p.amount * p.count)}</span>
+        <span className="break-all">
+          {amount === null ? '請填寫獎品名稱或最多 8 位數的正整數金額。' : `本次加碼 ${formatPrize(amount, p.count)}`}
+        </span>
       </div>
       {issue && (
         <p role="alert" className="text-sm text-destructive">
           {issue}
         </p>
       )}
-      <Button disabled={!!issue || !p.bonus?.trim() || p.count < 1 || p.amount < 1}>確認加碼</Button>
+      <Button disabled={!!issue || !p.bonus?.trim() || p.count < 1 || amount === null}>確認加碼</Button>
     </form>
   )
 }
@@ -367,7 +373,7 @@ export function History({ game, save }: Props) {
   function download() {
     downloadCsv(
       `${game.title}-得獎紀錄.csv`,
-      encodeCsv([['獎項', '組別', '姓名', '金額', '時間', '狀態'], ...rows]),
+      encodeCsv([['獎項', '組別', '姓名', '獎品或金額', '時間', '狀態'], ...rows]),
     )
   }
   const latest = [...game.history].reverse().find((w) => !w.void)?.prize

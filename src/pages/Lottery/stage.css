@@ -132,6 +132,8 @@
   max-width: 100%;
 }
 .stage h2 {
+  max-width: 100%;
+  overflow-wrap: anywhere;
   font:
     bold min(11vh, 12vw)/1.05 Georgia,
     serif;

@@ -13,7 +13,7 @@ import {
   VolumeX,
 } from 'lucide-react'
 import { Dialog, DialogContent, DialogTitle, DialogDescription } from '@/components/ui/dialog'
-import { current, draw, initial, money, pool, remaining, warning, wins, type Game } from './lottery'
+import { current, draw, initial, formatPrize, prizeTotal, pool, remaining, warning, wins, type Game } from './lottery'
 import { Bonus, History, ResetButton, Settings } from './Controls'
 import { parseSettings, downloadCsv, settingsCsv } from './csv'
 import './stage.css'
@@ -86,7 +86,7 @@ export default function Lottery() {
   const finished = prize && remaining(game, prize) === 0
   const issue = prize && !finished && ready ? warning(game, prize) : ''
   const round = prize?.bonus || prize?.title || `第 ${prize ? game.prizes.indexOf(prize) + 1 : 0} 項`
-  const total = game.prizes.reduce((sum, p) => sum + p.amount * wins(game, p).length, 0)
+  const total = prizeTotal(game)
   const bonusLabel = game.prizes.some((p) => p.bonus) ? '繼續加碼' : '現場加碼'
   const winners = new Set(game.history.filter((w) => !w.void).map((w) => w.name)).size
   const latestTime = results.at(-1)?.time
@@ -241,7 +241,7 @@ export default function Lottery() {
         {ready && (
           <>
             <p className="group">{prize ? `${round} / ${prize.groups.join('、')}` : '本場累計送出'}</p>
-            <h2>{money(prize?.amount ?? total)}</h2>
+            <h2>{prize ? formatPrize(prize.amount) : total}</h2>
           </>
         )}
         <div className="marquee">
@@ -272,7 +272,7 @@ export default function Lottery() {
           <p className="progress-line">
             {next && prize
               ? `已抽 ${results.length} / ${prize.count} 名`
-              : `${prize ? (prize.bonus ? '本次加碼完成' : '正式獎項抽完') : '全場'} · ${winners} 位得獎者 · 累計 ${money(total)}`}
+              : `${prize ? (prize.bonus ? '本次加碼完成' : '正式獎項抽完') : '全場'} · ${winners} 位得獎者 · 累計 ${total}`}
           </p>
         )}
         {previous.length > 0 && <p>已得獎：{previous.map((w) => w.name).join('、')}</p>}
@@ -346,7 +346,7 @@ export default function Lottery() {
         )}
         {finished && next && (
           <p>
-            接下來：{next.groups.join('、')} {money(next.amount)}
+            接下來：{next.groups.join('、')} {formatPrize(next.amount)}
           </p>
         )}
       </section>

@@ -1,9 +1,10 @@
-import { initial, type Game } from './lottery.ts'
+import { initial, parseAmount, type Game } from './lottery.ts'
 
 const legacy = ['活動名稱', '活動日期', '組別', '姓名', '停抽', '獎項名稱', '金額', '名額']
 const activity = ['活動名稱', '活動日期']
 const roster = ['組別', '姓名', '停抽']
-const prizes = ['組別', '獎項名稱', '金額', '名額']
+const prizes = ['組別', '獎項名稱', '獎品或金額', '名額']
+const oldPrizes = ['組別', '獎項名稱', '金額', '名額']
 
 export function encodeCsv(rows: string[][]) {
   return (
@@ -30,7 +31,7 @@ export function settingsCsv(game: Game) {
   }
   rows.push(
     ['', '', '', '', ''],
-    [...prizes, '【獎項】由上往下抽，組別須與名單一致。金額填每人獎金，名額填人數，皆填正整數。'],
+    [...prizes, '【獎項】由上往下抽，組別須與名單一致。每人填獎品名稱或正整數金額，名額填正整數。'],
   )
   for (const p of game.prizes) {
     if (!p.bonus)
@@ -86,7 +87,7 @@ export function parseSettings(text: string): Game {
       section = roster
       continue
     }
-    if (section === roster && isHeader(values, prizes)) {
+    if (section === roster && (isHeader(values, prizes) || isHeader(values, oldPrizes))) {
       section = prizes
       continue
     }
@@ -126,12 +127,13 @@ export function parseSettings(text: string): Game {
       if (absent === '是') game.absent.push(name)
     }
     const label = field('獎項名稱')
-    const amount = field('金額')
+    const value = field(old ? '金額' : '獎品或金額')
     const count = field('名額')
-    if (section === prizes || label || amount || count) {
-      if (!/^\d{1,8}$/.test(amount) || !+amount || !/^\d{1,3}$/.test(count) || !+count)
-        throw Error(`第 ${i + 1} 列請填正整數金額及名額。`)
-      game.prizes.push({ id: String(i), title: label, groups: [group], amount: +amount, count: +count })
+    if (section === prizes || label || value || count) {
+      const amount = parseAmount(value)
+      if (amount === null || !/^\d{1,3}$/.test(count) || !+count)
+        throw Error(`第 ${i + 1} 列請填獎品名稱或最多 8 位數的正整數金額，名額須為正整數。`)
+      game.prizes.push({ id: String(i), title: label, groups: [group], amount, count: +count })
     }
   }
   if (!game.title || !names.size || !game.prizes.length) throw Error('請填寫活動名稱、名單及獎項。')

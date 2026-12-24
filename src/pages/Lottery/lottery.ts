@@ -1,8 +1,33 @@
 export const money = (n: number) => `NT$ ${n.toLocaleString('en-US')}`
+
+export function parseAmount(input: string | number) {
+  const value = String(input).trim()
+  if (!value) return null
+  if (/^\d{1,8}$/.test(value) && +value > 0) return +value
+  return /^[+-]?[\d.,]+$/.test(value) ? null : value
+}
+
+export function formatPrize(amount: number | string, count = 1) {
+  if (typeof amount === 'number') return money(amount * count)
+  return count === 1 ? amount : `${amount} × ${count}`
+}
+
+export function prizeTotal(game: Game) {
+  let cash = 0
+  let items = 0
+  for (const p of game.prizes) {
+    const count = wins(game, p).length
+    if (typeof p.amount === 'number') cash += p.amount * count
+    else items += count
+  }
+  if (!items) return money(cash)
+  return [cash && money(cash), `獎品 ${items} 份`].filter(Boolean).join(' ＋ ')
+}
+
 export type Prize = {
   title?: string
   id: string
-  amount: number
+  amount: number | string
   count: number
   groups: string[]
   bonus?: string
