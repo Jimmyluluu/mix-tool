@@ -14,7 +14,7 @@ import {
 } from 'lucide-react'
 import { Dialog, DialogContent, DialogTitle, DialogDescription } from '@/components/ui/dialog'
 import { current, draw, initial, money, pool, remaining, warning, wins, type Game } from './lottery'
-import { Bonus, History, Settings } from './Controls'
+import { Bonus, History, ResetButton, Settings } from './Controls'
 import { parseSettings, downloadCsv, settingsCsv } from './csv'
 import './stage.css'
 
@@ -367,6 +367,7 @@ export default function Lottery() {
           <Settings2 />
           設定
         </button>
+        <ResetButton compact spinning={spinning} game={game} save={save} />
       </footer>
       <Dialog
         open={!!panel}

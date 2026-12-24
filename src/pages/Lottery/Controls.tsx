@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { Plus, Trash2, Download, ArrowUp } from 'lucide-react'
+import { Plus, Trash2, Download, ArrowUp, RotateCcw } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { money, parseRoster, pool, warning, wins, type Game, type Prize } from './lottery'
@@ -404,16 +404,28 @@ export function History({ game, save }: Props) {
           </div>
         )
       })}
-      <Button
-        variant="destructive"
-        disabled={!rows.length}
-        onClick={() => {
-          if (confirm(`確定清除「${game.title}」所有得獎紀錄及加碼？請先匯出。名單與停抽設定會保留。`))
-            save({ ...game, prizes: game.prizes.filter((p) => !p.bonus), history: [] })
-        }}
-      >
-        重置本場抽獎
-      </Button>
+      <ResetButton game={game} save={save} />
     </>
+  )
+}
+
+export function ResetButton({ game, save, compact = false, spinning = false }: Props & {
+  compact?: boolean
+  spinning?: boolean
+}) {
+  const disabled = spinning || (!game.history.length && !game.prizes.some((p) => p.bonus))
+  function reset() {
+    if (confirm(`確定重置「${game.title}」？所有得獎紀錄和現場加碼將清除，無法復原。請先匯出紀錄。名單、一般獎項與停抽設定會保留。`))
+      save({ ...game, prizes: game.prizes.filter((p) => !p.bonus), history: [] })
+  }
+  return compact ? (
+    <button disabled={disabled} onClick={reset} title="重置本場抽獎">
+      <RotateCcw />
+      重置
+    </button>
+  ) : (
+    <Button variant="destructive" disabled={disabled} onClick={reset}>
+      重置本場抽獎
+    </Button>
   )
 }
