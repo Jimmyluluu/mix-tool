@@ -44,6 +44,7 @@ export type Winner = {
 export type Game = {
   title: string
   date: string
+  logo?: string
   reveal?: string
   roster: Record<string, string[]>
   absent: string[]

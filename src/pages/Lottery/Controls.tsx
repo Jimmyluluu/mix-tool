@@ -9,9 +9,29 @@ type Props = { game: Game; save: (game: Game) => void }
 const field = 'rounded-md border p-2 bg-background'
 const id = () => crypto.getRandomValues(new Uint32Array(3)).join('-')
 
+async function readLogo(file: File) {
+  if (!['image/png', 'image/jpeg', 'image/webp'].includes(file.type) || file.size > 5 * 1024 * 1024) {
+    throw Error('請選擇 5 MB 以內的 PNG、JPG 或 WebP 圖片。')
+  }
+  const image = await createImageBitmap(file)
+  try {
+    // 限制儲存大小，為抽獎紀錄保留瀏覽器空間。
+    const scale = Math.min(1, 640 / image.width, 192 / image.height)
+    const canvas = document.createElement('canvas')
+    canvas.width = Math.max(1, Math.round(image.width * scale))
+    canvas.height = Math.max(1, Math.round(image.height * scale))
+    canvas.getContext('2d')!.drawImage(image, 0, 0, canvas.width, canvas.height)
+    return canvas.toDataURL('image/png')
+  } finally {
+    image.close()
+  }
+}
+
 export function Settings({ game, save }: Props) {
   const [title, setTitle] = useState(game.title)
   const [date, setDate] = useState(game.date)
+  const [logo, setLogo] = useState(game.logo)
+  const [loadingLogo, setLoadingLogo] = useState(false)
   const [text, setText] = useState(
     Object.entries(game.roster)
       .map(([g, names]) => `${g}：${names.join('、')}`)
@@ -28,7 +48,7 @@ export function Settings({ game, save }: Props) {
     invalid = (e as Error).message
   }
   const groups = Object.keys(roster)
-  const draft = { ...game, title: title.trim(), date, roster, absent, prizes }
+  const draft = { ...game, title: title.trim(), date, logo, roster, absent, prizes }
   const warnings = [...new Set(prizes.map((p) => warning(draft, p)).filter(Boolean))]
   function update(p: Prize, changes: Partial<Prize>) {
     setPrizes(prizes.map((item) => (item === p ? { ...p, ...changes } : item)))
@@ -38,6 +58,7 @@ export function Settings({ game, save }: Props) {
       className="grid gap-4"
       onSubmit={(e) => {
         e.preventDefault()
+        if (loadingLogo) return
         if (invalid) return setError(invalid)
         if (!draft.title) return setError('請輸入活動名稱。')
         if (game.history.some((w) => !roster[w.group]?.includes(w.name)))
@@ -66,6 +87,39 @@ export function Settings({ game, save }: Props) {
         活動日期
         <Input required type="date" value={date} onChange={(e) => setDate(e.target.value)} />
       </label>
+      <div className="grid gap-2">
+        <label>
+          公司 Logo（選填）
+          <Input
+            type="file"
+            accept="image/png,image/jpeg,image/webp"
+            disabled={loadingLogo}
+            onChange={async (e) => {
+              const file = e.target.files?.[0]
+              e.target.value = ''
+              if (!file) return
+              setLoadingLogo(true)
+              setError('')
+              try {
+                setLogo(await readLogo(file))
+              } catch (err) {
+                setError(err instanceof DOMException ? '圖片無法讀取，請換一張圖片。' : (err as Error).message)
+              } finally {
+                setLoadingLogo(false)
+              }
+            }}
+          />
+        </label>
+        <p className="text-sm text-muted-foreground">PNG、JPG 或 WebP，最大 5 MB。僅存於本機活動，不含在 CSV 中。</p>
+        {logo && (
+          <div className="flex items-center justify-between gap-2">
+            <img className="h-16 w-44 rounded bg-[#8b1018] object-contain p-2" src={logo} alt="Logo 預覽" />
+            <Button type="button" variant="outline" disabled={loadingLogo} onClick={() => setLogo(undefined)}>
+              移除 Logo
+            </Button>
+          </div>
+        )}
+      </div>
       <label className="grid gap-2">
         只更新名單（.txt 文字檔，會取代下方內容）
         <Input
@@ -244,7 +298,7 @@ export function Settings({ game, save }: Props) {
             </p>
           ))}
         {error && <p role="alert">{error}</p>}
-        <Button>儲存設定</Button>
+        <Button disabled={loadingLogo}>儲存設定</Button>
       </div>
     </form>
   )

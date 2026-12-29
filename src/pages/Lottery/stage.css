@@ -104,6 +104,13 @@
   letter-spacing: 0.17em;
   color: var(--gold);
 }
+.stage h1 img {
+  display: inline-block;
+  max-width: min(5em, 24vw);
+  max-height: 1.4em;
+  margin-right: 0.5em;
+  vertical-align: middle;
+}
 .stage .date {
   font:
     600 clamp(18px, min(2.6vh, 5vw), 30px) Georgia,

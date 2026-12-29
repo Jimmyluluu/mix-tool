@@ -236,7 +236,10 @@ export default function Lottery() {
         />
       </header>
       <section className="stage">
-        <h1>{game.title || '抽獎器'}</h1>
+        <h1>
+          {game.logo && <img src={game.logo} alt="公司 Logo" />}
+          {game.title || '抽獎器'}
+        </h1>
         {game.date && <div className="date">{game.date.replaceAll('-', ' . ')}</div>}
         {ready && (
           <>
